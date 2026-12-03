@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>VideoBox</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.8/axios.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --s1: #111111;
+  --s2: #1c1c1c;
+  --s3: #252525;
+  --border: #2a2a2a;
+  --border2: #333;
+  --text: #f0f0f0;
+  --text2: #9a9a9a;
+  --text3: #555;
+  --accent: #e50914;
+  --accent2: #ff6b6b;
+  --gold: #f5a623;
+  --green: #1db954;
+  --radius: 10px;
+  --radius-sm: 7px;
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif; overscroll-behavior: none; }
+body { padding-top: var(--st); padding-bottom: var(--sb); }
+
+/* ── HEADER ── */
+.hdr {
+  position: fixed; top: var(--st); left: 0; right: 0; z-index: 100;
+  height: 54px; background: rgba(10,10,10,.96); backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 16px; gap: 10px;
+}
+.hdr-logo { font-size: 20px; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; flex: 1; }
+.hdr-logo span { color: var(--text); font-weight: 400; font-size: 15px; }
+.hdr-av {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--s3);
+  border: 1.5px solid var(--border2); display: flex; align-items: center;
+  justify-content: center; font-size: 13px; font-weight: 700; cursor: pointer;
+  color: var(--text2); transition: .15s; flex-shrink: 0;
+}
+.hdr-av:active { transform: scale(.9); }
+.hdr-badge {
+  background: var(--gold); color: #000; font-size: 10px; font-weight: 800;
+  padding: 2px 7px; border-radius: 20px; letter-spacing: .3px; display: none;
+}
+
+/* ── BOTTOM NAV ── */
+.bnav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(10,10,10,.97); backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--border);
+  display: flex; padding-bottom: var(--sb);
+}
+.bnav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; padding: 10px 4px; cursor: pointer;
+  color: var(--text3); transition: color .15s; font-size: 10px; font-weight: 600;
+}
+.bnav-btn .ico { font-size: 20px; line-height: 1; }
+.bnav-btn.active { color: var(--text); }
+.bnav-btn.active .ico { color: var(--accent); }
+
+/* ── PAGE CONTENT ── */
+.page { padding-top: 54px; padding-bottom: 72px; min-height: 100vh; display: none; }
+.page.active { display: block; }
+
+/* ── HERO (HOME) ── */
+.hero {
+  background: linear-gradient(180deg, #1a0000 0%, var(--bg) 100%);
+  padding: 24px 16px 20px;
+}
+.hero-label { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+.hero-title { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.2; margin-bottom: 10px; }
+.hero-sub { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+/* ── LIMIT PILL ── */
+.limit-wrap { padding: 0 16px 16px; }
+.limit-pill {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.limit-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.limit-txt { font-size: 12px; color: var(--text2); }
+.limit-cnt { font-size: 13px; font-weight: 700; color: var(--text); }
+.lbar { background: var(--border); border-radius: 3px; height: 4px; overflow: hidden; }
+.lbar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s; }
+.limit-hint { font-size: 11px; color: var(--text3); margin-top: 7px; }
+.limit-upgrade { font-size: 11px; font-weight: 700; color: var(--accent2); cursor: pointer; }
+
+/* ── SECTION ── */
+.sec-hdr { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 12px; }
+.sec-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.sec-link { font-size: 12px; color: var(--text2); cursor: pointer; }
+
+/* ── GRID ── */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px; }
+
+/* ── CARD ── */
+.card {
+  background: var(--s1); border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--border); cursor: pointer; transition: .15s;
+}
+.card:active { transform: scale(.97); border-color: var(--border2); }
+.card-thumb {
+  aspect-ratio: 16/9; background: var(--s2); position: relative;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.card-thumb-ico { font-size: 28px; opacity: .35; }
+.card-dur {
+  position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,.85);
+  color: #fff; font-size: 10px; font-weight: 600; padding: 2px 5px; border-radius: 4px;
+}
+.card-new {
+  position: absolute; top: 5px; left: 5px; background: var(--accent);
+  color: #fff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: .3px;
+}
+.card-watched {
+  position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,.7);
+  color: var(--green); font-size: 11px; padding: 2px 5px; border-radius: 4px;
+}
+.card-body { padding: 9px 10px 10px; }
+.card-title {
+  font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.card-meta { font-size: 10px; color: var(--text3); margin-top: 4px; }
+.card-btn {
+  width: 100%; margin-top: 8px; background: var(--accent); color: #fff;
+  border: none; border-radius: 6px; padding: 7px 0; font-size: 12px;
+  font-weight: 700; cursor: pointer; transition: .15s;
+}
+.card-btn:active { opacity: .8; }
+.card-btn.done { background: var(--s3); color: var(--text2); border: 1px solid var(--border); }
+.card-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── LOAD MORE ── */
+.load-more-wrap { padding: 16px; text-align: center; }
+.load-more-btn {
+  background: var(--s2); color: var(--text2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 24px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+
+/* ── PROFILE PAGE ── */
+.profile-wrap { padding: 16px; }
+.profile-top {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px 16px; display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+}
+.profile-av-big {
+  width: 56px; height: 56px; border-radius: 50%; background: var(--s3);
+  border: 2px solid var(--border2); display: flex; align-items: center;
+  justify-content: center; font-size: 22px; font-weight: 800; flex-shrink: 0; color: var(--text);
+}
+.profile-info-name { font-size: 17px; font-weight: 700; color: var(--text); }
+.profile-info-id { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.profile-plan {
+  display: inline-block; margin-top: 6px;
+  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+}
+.plan-free { background: var(--s3); color: var(--text2); border: 1px solid var(--border2); }
+.plan-pro { background: rgba(245,166,35,.15); color: var(--gold); border: 1px solid rgba(245,166,35,.3); }
+
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat-box { background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 12px; }
+.stat-n { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1; }
+.stat-l { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+.info-block { background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
+.info-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+.info-row:last-child { border: none; }
+.info-k { font-size: 12px; color: var(--text2); }
+.info-v { font-size: 12px; font-weight: 600; color: var(--text); }
+.clr-green { color: var(--green); }
+.clr-red { color: #e55; }
+.clr-gold { color: var(--gold); }
+
+.ref-block {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; margin-bottom: 14px;
+}
+.ref-block-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.ref-code-box {
+  background: var(--bg); border: 1px dashed var(--border2); border-radius: var(--radius-sm);
+  padding: 10px; text-align: center; font-family: monospace; font-size: 17px;
+  font-weight: 800; color: var(--text); letter-spacing: 2px; cursor: pointer; margin-bottom: 8px;
+}
+.ref-hint { font-size: 10px; color: var(--text3); text-align: center; margin-bottom: 10px; }
+.ref-bar { background: var(--border); border-radius: 3px; height: 4px; overflow: hidden; margin-bottom: 6px; }
+.ref-bar-fill { height: 100%; background: var(--green); border-radius: 3px; }
+.ref-bar-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); }
+
+/* ── UPGRADE BLOCK ── */
+.upgrade-block {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 14px;
+}
+.upgrade-block-title { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.upgrade-block-sub { font-size: 12px; color: var(--text2); margin-bottom: 14px; }
+.perk-list { margin-bottom: 14px; }
+.perk { font-size: 13px; color: var(--text2); padding: 4px 0; display: flex; gap: 8px; }
+.perk-ico { color: var(--green); flex-shrink: 0; }
+.red-btn {
+  width: 100%; background: var(--accent); color: #fff; border: none;
+  border-radius: var(--radius-sm); padding: 13px; font-size: 14px; font-weight: 700;
+  cursor: pointer; letter-spacing: .3px; transition: .15s;
+}
+.red-btn:active { opacity: .85; }
+
+/* ── SHEET (MODAL) ── */
+.overlay {
+  position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.75);
+  backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center;
+}
+.overlay.show { display: flex; }
+.sheet {
+  background: var(--s1); border-radius: 14px 14px 0 0;
+  width: 100%; max-height: 85vh; overflow-y: auto;
+  padding: 0 20px calc(var(--sb) + 24px);
+  transform: translateY(100%); transition: .3s cubic-bezier(.4,0,.2,1);
+  border-top: 1px solid var(--border2);
+}
+.overlay.show .sheet { transform: translateY(0); }
+.sheet-pull { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 14px auto 20px; }
+.sheet-title { font-size: 17px; font-weight: 700; margin-bottom: 18px; color: var(--text); }
+
+/* ── WATCH SHEET CONTENT ── */
+.watch-thumb {
+  aspect-ratio: 16/9; background: var(--s2); border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
+  border: 1px solid var(--border); font-size: 48px; opacity: .6;
+}
+.watch-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.watch-meta { font-size: 12px; color: var(--text3); margin-bottom: 16px; }
+.watch-limit-note {
+  background: var(--s2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; font-size: 12px; color: var(--text2); margin-bottom: 14px; text-align: center;
+}
+.watch-limit-note.already { border-color: rgba(29,185,84,.3); color: var(--green); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: calc(var(--sb) + 76px); left: 16px; right: 16px;
+  background: var(--s3); color: var(--text); border-radius: var(--radius);
+  padding: 11px 16px; text-align: center; font-size: 13px; font-weight: 600;
+  z-index: 999; opacity: 0; transform: translateY(12px); transition: .25s;
+  border: 1px solid var(--border2); pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── STATES ── */
+.spinner {
+  width: 32px; height: 32px; border: 2.5px solid var(--border2);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin .65s linear infinite; margin: 0 auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.load-state { padding: 56px 16px; text-align: center; color: var(--text3); }
+.load-state p { margin-top: 14px; font-size: 13px; }
+.empty { padding: 60px 24px; text-align: center; }
+.empty-ico { font-size: 48px; margin-bottom: 14px; }
+.empty-t { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.empty-s { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.retry-btn {
+  margin: 16px auto 0; display: block; background: var(--s2); color: var(--text2);
+  border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px 24px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+
+/* ── SHIMMER ── */
+.shimmer-card { background: var(--s1); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.shimmer-t { aspect-ratio: 16/9; }
+.shimmer-l { height: 10px; border-radius: 4px; margin: 10px 10px 6px; }
+.shimmer-l.s { width: 55%; margin: 0 10px 10px; }
+.sh { background: linear-gradient(90deg, var(--s1) 0%, var(--s2) 50%, var(--s1) 100%); background-size: 200% 100%; animation: sh 1.4s infinite; }
+@keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ── NOT IN TG ── */
+.tg-gate {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 32px 24px; text-align: center;
+}
+.tg-gate-logo { font-size: 52px; margin-bottom: 20px; }
+.tg-gate-title { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 10px; }
+.tg-gate-sub { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 28px; }
+.tg-gate-btn {
+  background: #2AABEE; color: #fff; border: none; border-radius: var(--radius-sm);
+  padding: 14px 32px; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block;
+}
+</style>
+</head>
+<body>
+
+<!-- NOT IN TG GATE -->
+<div id="gate" class="tg-gate" style="display:none">
+  <div class="tg-gate-logo">🎬</div>
+  <div class="tg-gate-title">VideoBox</div>
+  <div class="tg-gate-sub">Yeh mini app sirf Telegram ke andar kaam karta hai.<br>Bot pe jao aur wahan se open karo.</div>
+  <a class="tg-gate-btn" id="gateBtn" href="#">📱 Bot Pe Jao</a>
+</div>
+
+<!-- HEADER -->
+<div class="hdr" id="hdr" style="display:none">
+  <div class="hdr-logo">VIDEO<span>BOX</span></div>
+  <span class="hdr-badge" id="navBadge">PRO</span>
+  <div class="hdr-av" id="navAv" onclick="goPage('profile')">?</div>
+</div>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <div class="load-state"><div class="spinner"></div><p>Loading...</p></div>
+</div>
+
+<!-- VIDEOS PAGE -->
+<div class="page" id="page-videos">
+  <div class="load-state"><div class="spinner"></div><p>Loading...</p></div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div class="page" id="page-profile">
+  <div class="load-state"><div class="spinner"></div><p>Loading...</p></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav" id="bnav" style="display:none">
+  <div class="bnav-btn active" id="bn-home" onclick="goPage('home')">
+    <div class="ico">🏠</div><span>Home</span>
+  </div>
+  <div class="bnav-btn" id="bn-videos" onclick="goPage('videos')">
+    <div class="ico">🎬</div><span>Videos</span>
+  </div>
+  <div class="bnav-btn" id="bn-profile" onclick="goPage('profile')">
+    <div class="ico">👤</div><span>Profile</span>
+  </div>
+</div>
+
+<!-- WATCH SHEET -->
+<div class="overlay" id="watchOv" onclick="closeOv(event)">
+  <div class="sheet">
+    <div class="sheet-pull"></div>
+    <div class="sheet-title">Video</div>
+    <div id="watchBody"></div>
+  </div>
+</div>
+
+<!-- UPGRADE SHEET -->
+<div class="overlay" id="upgrOv" onclick="closeOv(event)">
+  <div class="sheet">
+    <div class="sheet-pull"></div>
+    <div id="upgrBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════
+//  CONFIG — sirf yeh ek line badlo
+// ═══════════════════════════════════
+const API_BASE = "https://kritimega.duckdns.org";  // ← apna HTTPS domain/tunnel daalo
+
+// ═══════════════════════════════════
+//  TELEGRAM INIT
+// ═══════════════════════════════════
+const tg = window.Telegram?.WebApp;
+const initData = tg?.initData || "";
+const isTG = !!tg;
+
+// ═══════════════════════════════════
+//  STATE
+// ═══════════════════════════════════
+let ME = null;
+let VIDEOS = [];
+let vPage = 0;
+let vHasMore = true;
+let vLoading = false;
+let curPage = "home";
+let BOT = "";  // bot username
+
+// ═══════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════
+(function boot() {
+  if (tg) { tg.ready(); tg.expand(); }
+
+  if (!isTG) {
+    document.getElementById("gate").style.display = "flex";
+    // Try get bot username from API anyway (allow unauthenticated botinfo)
+    fetchBotInfo();
+    return;
+  }
+
+  document.getElementById("hdr").style.display = "flex";
+  document.getElementById("bnav").style.display = "flex";
+  init();
+})();
+
+async function fetchBotInfo() {
+  try {
+    const r = await axios.get(API_BASE + "/api/botinfo", {timeout: 5000});
+    BOT = r.data.username || "";
+    document.getElementById("gateBtn").href = `https://t.me/${BOT}`;
+  } catch(e) {}
+}
+
+async function init() {
+  try {
+    const r = await apiPost("/api/auth");
+    ME = r;
+    BOT = r.bot_username || "";
+    updateHdr();
+    renderHome();
+  } catch(e) {
+    setPage("home", `
+      <div class="empty">
+        <div class="empty-ico">❌</div>
+        <div class="empty-t">Connect nahi hua</div>
+        <div class="empty-s">Server se connection fail ho gaya.<br>Thodi der baad try karo.</div>
+        <button class="retry-btn" onclick="init()">↩ Retry</button>
+      </div>`);
+  }
+}
+
+// ═══════════════════════════════════
+//  API HELPER
+// ═══════════════════════════════════
+async function apiPost(ep, body = {}) {
+  const r = await axios.post(API_BASE + ep, { ...body, initData }, { timeout: 12000 });
+  return r.data;
+}
+
+// ═══════════════════════════════════
+//  HEADER
+// ═══════════════════════════════════
+function updateHdr() {
+  if (!ME) return;
+  const av = document.getElementById("navAv");
+  av.textContent = (ME.name || "?")[0].toUpperCase();
+  if (ME.premium) document.getElementById("navBadge").style.display = "inline-block";
+}
+
+// ═══════════════════════════════════
+//  PAGE SWITCH
+// ═══════════════════════════════════
+function goPage(p) {
+  curPage = p;
+  ["home","videos","profile"].forEach(t => {
+    document.getElementById("page-"+t).classList.toggle("active", t === p);
+    document.getElementById("bn-"+t)?.classList.toggle("active", t === p);
+  });
+  if (p === "home") renderHome();
+  if (p === "videos") renderVideos(true);
+  if (p === "profile") renderProfile();
+}
+
+function setPage(id, html) {
+  document.getElementById("page-" + id).innerHTML = html;
+}
+
+// ═══════════════════════════════════
+//  HOME PAGE
+// ═══════════════════════════════════
+async function renderHome() {
+  const watched = ME?.long_watched || 0;
+  const limit   = ME?.long_limit || 5;
+  const pct     = Math.min(100, Math.round((watched / limit) * 100));
+  const premium = ME?.premium;
+
+  const limitHtml = premium ? `` : `
+    <div class="limit-wrap">
+      <div class="limit-pill">
+        <div class="limit-top">
+          <span class="limit-txt">Aaj ki limit</span>
+          <span class="limit-cnt">${watched} / ${limit}</span>
+        </div>
+        <div class="lbar"><div class="lbar-fill" style="width:${pct}%"></div></div>
+        <div class="limit-hint">
+          ${limit - watched} videos bachi •
+          <span class="limit-upgrade" onclick="showUpgrade()">Upgrade → Unlimited</span>
+        </div>
+      </div>
+    </div>`;
+
+  setPage("home", `
+    <div class="hero">
+      <div class="hero-label">🔥 Trending Now</div>
+      <div class="hero-title">Dekho Jo Chahte Ho</div>
+      <div class="hero-sub">${premium ? "Premium active — unlimited videos!" : "Free plan • " + (limit - watched) + " videos left today"}</div>
+    </div>
+    ${limitHtml}
+    <div class="sec-hdr">
+      <div class="sec-title">Recent Videos</div>
+      <div class="sec-link" onclick="goPage('videos')">Sab dekho →</div>
+    </div>
+    <div class="grid" id="homeGrid">${shimmer(4)}</div>
+    <div style="padding:16px">
+      <button class="load-more-btn" style="width:100%" onclick="goPage('videos')">🎬 Sab Videos Dekho</button>
+    </div>
+    ${!premium ? `
+    <div style="padding:0 16px 16px">
+      <div class="upgrade-block">
+        <div class="upgrade-block-title">💎 Premium Lo</div>
+        <div class="upgrade-block-sub">Unlimited videos, koi limit nahi</div>
+        <div class="perk-list">
+          <div class="perk"><span class="perk-ico">✓</span> Unlimited videos daily</div>
+          <div class="perk"><span class="perk-ico">✓</span> HD quality, no ads</div>
+          <div class="perk"><span class="perk-ico">✓</span> New content sabse pehle</div>
+        </div>
+        <button class="red-btn" onclick="showUpgrade()">Upgrade Now</button>
+      </div>
+    </div>` : ""}
+  `);
+
+  loadHomeVideos();
+}
+
+async function loadHomeVideos() {
+  try {
+    const r = await apiPost("/api/videos", { page: 0 });
+    VIDEOS = r.videos || [];
+    ME.long_watched = r.long_watched;
+    ME.premium = r.premium;
+    const g = document.getElementById("homeGrid");
+    if (!g) return;
+    if (!VIDEOS.length) {
+      g.innerHTML = `<div style="grid-column:1/-1;padding:32px;text-align:center;color:var(--text3)">Abhi koi video nahi</div>`;
+      return;
+    }
+    g.innerHTML = VIDEOS.slice(0, 6).map(v => card(v)).join("");
+  } catch(e) {
+    const g = document.getElementById("homeGrid");
+    if (g) g.innerHTML = `<div style="grid-column:1/-1;padding:32px;text-align:center;color:var(--text3)">❌ Load nahi hua</div>`;
+  }
+}
+
+// ═══════════════════════════════════
+//  VIDEOS PAGE
+// ═══════════════════════════════════
+async function renderVideos(reset = false) {
+  if (reset) {
+    VIDEOS = []; vPage = 0; vHasMore = true;
+    setPage("videos", `
+      <div class="sec-hdr" style="padding-top:14px">
+        <div class="sec-title">🎬 All Videos</div>
+      </div>
+      <div class="grid" id="vGrid">${shimmer(6)}</div>
+      <div class="load-more-wrap" id="vMoreWrap"></div>`);
+    await loadMoreVids();
+  }
+}
+
+async function loadMoreVids() {
+  if (vLoading || !vHasMore) return;
+  vLoading = true;
+  const wrap = document.getElementById("vMoreWrap");
+  if (wrap) wrap.innerHTML = `<div class="spinner"></div>`;
+  try {
+    const r = await apiPost("/api/videos", { page: vPage });
+    VIDEOS = [...VIDEOS, ...(r.videos || [])];
+    vHasMore = r.has_more;
+    vPage++;
+    ME.long_watched = r.long_watched;
+    ME.premium = r.premium;
+    const g = document.getElementById("vGrid");
+    if (g) {
+      if (!VIDEOS.length) {
+        g.innerHTML = `<div style="grid-column:1/-1" class="empty"><div class="empty-ico">🎬</div><div class="empty-t">Koi video nahi</div><div class="empty-s">Abhi tak koi video upload nahi hua</div></div>`;
+      } else {
+        g.innerHTML = VIDEOS.map(v => card(v)).join("");
+      }
+    }
+    if (wrap) {
+      if (vHasMore) wrap.innerHTML = `<button class="load-more-btn" onclick="loadMoreVids()">⬇ Load More</button>`;
+      else wrap.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px">Sab videos load ho gaye</div>`;
+    }
+  } catch(e) {
+    if (wrap) wrap.innerHTML = `<button class="load-more-btn" onclick="loadMoreVids()">↩ Retry</button>`;
+  }
+  vLoading = false;
+}
+
+// ═══════════════════════════════════
+//  CARD HTML
+// ═══════════════════════════════════
+function card(v) {
+  const dur = fmtDur(v.duration);
+  const cap = esc(v.caption || "Video #" + v.id);
+  const capAttr = esc(v.caption || "");
+  return `
+  <div class="card" onclick="openWatch('${v.id}','${capAttr}','${v.duration||0}')">
+    <div class="card-thumb">
+      <div class="card-thumb-ico">🎬</div>
+      ${dur ? `<div class="card-dur">${dur}</div>` : ""}
+      ${!v.watched_today ? `<div class="card-new">NEW</div>` : `<div class="card-watched">✓</div>`}
+    </div>
+    <div class="card-body">
+      <div class="card-title">${cap}</div>
+      <div class="card-meta">${dur ? dur + " • " : ""}${v.watched_today ? "Dekha ja chuka" : "Nahi dekha"}</div>
+      <button class="card-btn ${v.watched_today ? "done" : ""}"
+        onclick="event.stopPropagation();openWatch('${v.id}','${capAttr}','${v.duration||0}')">
+        ${v.watched_today ? "▶ Dobara Dekho" : "▶ Dekho"}
+      </button>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════
+//  WATCH SHEET
+// ═══════════════════════════════════
+async function openWatch(id, caption, duration) {
+  const ov = document.getElementById("watchOv");
+  const bd = document.getElementById("watchBody");
+  ov.classList.add("show");
+  document.querySelector("#watchOv .sheet-title").textContent = "Video";
+
+  const premium = ME?.premium;
+  const watched = ME?.long_watched || 0;
+  const limit   = ME?.long_limit || 5;
+  const v       = VIDEOS.find(x => String(x.id) === String(id));
+  const already = v?.watched_today;
+
+  // Limit reached (not premium, not already watched)
+  if (!premium && !already && watched >= limit) {
+    bd.innerHTML = `
+      <div style="text-align:center;padding:8px 0 12px">
+        <div style="font-size:40px;margin-bottom:14px">⛔</div>
+        <div style="font-size:17px;font-weight:700;margin-bottom:8px;color:var(--text)">Aaj ki limit khatam!</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:20px">${watched}/${limit} videos dekh li aaj.</div>
+        <button class="red-btn" onclick="closeAllOv();showUpgrade()">💎 Premium Lo — Unlimited!</button>
+      </div>`;
+    return;
+  }
+
+  let limitNote = "";
+  if (!premium && !already) {
+    limitNote = `<div class="watch-limit-note">Watch count: ${watched + 1} / ${limit} aaj</div>`;
+  }
+  if (already) {
+    limitNote = `<div class="watch-limit-note already">✓ Pehle dekh chuke — limit nahi kategi</div>`;
+  }
+
+  bd.innerHTML = `
+    <div class="watch-thumb">🎬</div>
+    <div class="watch-title">${esc(caption) || "Video #" + id}</div>
+    ${duration > 0 ? `<div class="watch-meta">⏱ ${fmtDur(duration)}</div>` : ""}
+    ${limitNote}
+    <button class="red-btn" id="watchBtn" onclick="doWatch('${id}')">▶ Telegram Pe Bhejo</button>
+    <div style="font-size:11px;color:var(--text3);text-align:center;margin-top:10px">Video aapke Telegram chat mein bheja jayega ⚡</div>
+  `;
+}
+
+async function doWatch(id) {
+  const btn = document.getElementById("watchBtn");
+  if (btn) { btn.textContent = "⏳ Bhej raha hoon..."; btn.disabled = true; }
+  try {
+    const r = await apiPost("/api/watch", { msg_id: id });
+    if (r.allowed) {
+      ME.long_watched = r.watched;
+      const v = VIDEOS.find(x => String(x.id) === String(id));
+      if (v) v.watched_today = true;
+      closeAllOv();
+      toast("✅ Video Telegram mein bhej di!");
+      // Refresh current grid
+      const hg = document.getElementById("homeGrid");
+      if (hg) hg.innerHTML = VIDEOS.slice(0, 6).map(v => card(v)).join("");
+      const vg = document.getElementById("vGrid");
+      if (vg) vg.innerHTML = VIDEOS.map(v => card(v)).join("");
+    } else {
+      closeAllOv();
+      toast("⛔ Limit khatam! Premium lo.");
+      setTimeout(() => showUpgrade(), 500);
+    }
+  } catch(e) {
+    toast("❌ Error. Dobara try karo.");
+    closeAllOv();
+  }
+}
+
+// ═══════════════════════════════════
+//  PROFILE PAGE
+// ═══════════════════════════════════
+async function renderProfile() {
+  setPage("profile", `<div class="load-state"><div class="spinner"></div></div>`);
+  try {
+    const p = await apiPost("/api/profile");
+    ME = { ...ME, ...p };
+    updateHdr();
+    const premium  = p.premium;
+    const expiry   = p.sub_expiry ? new Date(p.sub_expiry) : null;
+    const expStr   = expiry ? expiry.toLocaleDateString("hi-IN", { day:"numeric", month:"short", year:"numeric" }) : "—";
+    const daysLeft = expiry ? Math.max(0, Math.ceil((expiry - Date.now()) / 86400000)) : 0;
+    const refCode  = p.ref_code || "N/A";
+    const refCount = p.referral_count || 0;
+    const refPct   = Math.min(100, ((refCount % 3) / 3) * 100);
+
+    setPage("profile", `
+      <div class="profile-wrap">
+        <div class="profile-top">
+          <div class="profile-av-big">${(p.name || "?")[0].toUpperCase()}</div>
+          <div>
+            <div class="profile-info-name">${esc(p.name || "User")}</div>
+            <div class="profile-info-id">ID: ${p.uid}</div>
+            <span class="profile-plan ${premium ? "plan-pro" : "plan-free"}">
+              ${premium ? "💎 " + esc(p.plan || "Premium") : "Free Plan"}
+            </span>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-n">${p.long_watched || 0}</div>
+            <div class="stat-l">🎬 Videos aaj</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-n ${premium ? "clr-gold" : ""}">${premium ? daysLeft + "d" : "Free"}</div>
+            <div class="stat-l">${premium ? "⏳ Days left" : "📋 Plan"}</div>
+          </div>
+        </div>
+
+        <div class="info-block">
+          <div class="info-row">
+            <span class="info-k">👤 Naam</span>
+            <span class="info-v">${esc(p.name || "?")}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-k">🔗 Username</span>
+            <span class="info-v">${p.username ? "@" + esc(p.username) : "Set nahi"}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-k">💎 Plan</span>
+            <span class="info-v ${premium ? "clr-gold" : "clr-red"}">${premium ? esc(p.plan || "Premium") : "Free"}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-k">📅 Expiry</span>
+            <span class="info-v ${premium ? "clr-green" : "clr-red"}">${expStr}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-k">🎬 Aaj</span>
+            <span class="info-v">${p.long_watched || 0} / ${p.long_limit || 5}</span>
+          </div>
+        </div>
+
+        <div class="ref-block">
+          <div class="ref-block-title">👥 Refer karo — 3 refers = 1 din Premium!</div>
+          <div class="ref-code-box" onclick="copyRef('${refCode}')">${refCode}</div>
+          <div class="ref-hint">Tap karke copy karo 📋</div>
+          <div class="ref-bar"><div class="ref-bar-fill" style="width:${refPct}%"></div></div>
+          <div class="ref-bar-labels">
+            <span>0</span>
+            <span>${refCount % 3}/3 kiye</span>
+            <span>🎁 Free!</span>
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:var(--text2)">
+            Total refers: <strong style="color:var(--text)">${refCount}</strong>
+          </div>
+        </div>
+
+        ${!premium ? `<button class="red-btn" onclick="showUpgrade()" style="width:100%;margin-bottom:8px">💎 Premium Kharido</button>` : ""}
+      </div>`);
+  } catch(e) {
+    setPage("profile", `
+      <div class="empty">
+        <div class="empty-ico">❌</div>
+        <div class="empty-t">Load nahi hua</div>
+        <button class="retry-btn" onclick="renderProfile()">↩ Retry</button>
+      </div>`);
+  }
+}
+
+function copyRef(code) {
+  const link = `https://t.me/${BOT}?start=ref_${code}`;
+  navigator.clipboard?.writeText(link)
+    .then(() => toast("✅ Referral link copy ho gaya!"))
+    .catch(() => toast("Code: " + code));
+}
+
+// ═══════════════════════════════════
+//  UPGRADE SHEET
+// ═══════════════════════════════════
+function showUpgrade() {
+  document.getElementById("upgrBody").innerHTML = `
+    <div class="sheet-title">💎 Premium Plans</div>
+    <div class="perk-list" style="margin-bottom:20px">
+      <div class="perk"><span class="perk-ico">✓</span> Unlimited videos — daily</div>
+      <div class="perk"><span class="perk-ico">✓</span> Shorts bhi unlimited (bot pe)</div>
+      <div class="perk"><span class="perk-ico">✓</span> New content sabse pehle</div>
+      <div class="perk"><span class="perk-ico">✓</span> Koi daily limit nahi</div>
+    </div>
+    <div style="background:var(--s2);border-radius:var(--radius);padding:14px;text-align:center;margin-bottom:16px;border:1px solid var(--border2)">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Purchase ke liye Bot pe jao:</div>
+      <button class="red-btn" onclick="openBot()">🤖 Bot Pe Jao → Plans Dekho</button>
+    </div>
+    <div style="font-size:11px;color:var(--text3);text-align:center">
+      Ya 3 friends refer karo → 1 din Free Premium! 🎁
+    </div>`;
+  document.getElementById("upgrOv").classList.add("show");
+}
+
+function openBot() {
+  const url = `https://t.me/${BOT}?start=plans`;
+  tg ? tg.openTelegramLink(url) : window.open(url, "_blank");
+  closeAllOv();
+}
+
+// ═══════════════════════════════════
+//  OVERLAY HELPERS
+// ═══════════════════════════════════
+function closeOv(e) { if (e.target.classList.contains("overlay")) closeAllOv(); }
+function closeAllOv() { document.querySelectorAll(".overlay").forEach(o => o.classList.remove("show")); }
+
+// ═══════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════
+function fmtDur(s) {
+  if (!s) return "";
+  s = parseInt(s); const m = Math.floor(s / 60); const ss = s % 60;
+  return `${m}:${String(ss).padStart(2, "0")}`;
+}
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function shimmer(n) {
+  return Array(n).fill(0).map(() => `
+    <div class="shimmer-card">
+      <div class="shimmer-t sh"></div>
+      <div class="shimmer-l sh"></div>
+      <div class="shimmer-l s sh"></div>
+    </div>`).join("");
+}
+let _tt;
+function toast(msg, dur = 2800) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(_tt); _tt = setTimeout(() => el.classList.remove("show"), dur);
+}
+</script>
+</body>
+</html>
